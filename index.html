@@ -22,7 +22,10 @@ body.wide .wrap{max-width:1080px}
 header.top{position:sticky;top:0;z-index:20;background:rgba(246,244,239,.94);backdrop-filter:blur(6px);border-bottom:1px solid var(--line)}
 header.top .wrap{display:flex;align-items:center;gap:12px;height:58px}
 .logo{display:flex;align-items:center;gap:9px;background:none;border:0;padding:0;font-weight:800;font-size:18px;letter-spacing:-.3px}
-.logo .mark{width:30px;height:30px;border-radius:8px;background:var(--p1);display:grid;place-items:center;box-shadow:inset 0 -3px 0 rgba(0,0,0,.06);font-size:15px;color:#7a6400;transform:rotate(-4deg)}
+.logo .mark{position:relative;width:30px;height:30px;flex:0 0 auto}
+.logo .mark::before,.logo .mark::after{content:"";position:absolute;width:22px;height:22px;border-radius:3px 3px 7px 3px;box-shadow:0 2px 4px rgba(40,30,0,.18)}
+.logo .mark::before{left:1px;top:6px;background:#3a76db;transform:rotate(-10deg)}
+.logo .mark::after{left:7px;top:1px;background:var(--p1);transform:rotate(6deg)}
 .logo small{font-weight:600;color:var(--sub);font-size:13px}
 .top-right{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:14px;color:var(--sub)}
 main{padding:22px 0 40px;min-height:calc(100vh - 140px)}
@@ -204,6 +207,36 @@ body.tvmode #app{max-width:none;padding:0}
 .tv h2 .muted{font-size:18px !important}
 .tv .gmap .grp-h{font-size:22px}
 #print-report{display:none}
+/* 첫 화면 */
+.hero{display:flex;align-items:center;gap:18px;margin:4px 0 18px}
+.hero h1{font-size:30px;margin:0 0 4px}
+.hero p{margin:0}
+.hero-art{position:relative;width:150px;height:92px;flex:0 0 auto}
+.hero-art i{position:absolute;width:54px;height:46px;background:var(--p1);border-radius:3px 3px 10px 3px;box-shadow:0 3px 7px rgba(40,30,0,.16)}
+.hero-art i::after{content:"";position:absolute;left:9px;right:9px;top:13px;height:3px;border-radius:2px;background:rgba(122,100,0,.28);box-shadow:0 8px 0 rgba(122,100,0,.2)}
+.hero-art i:nth-child(1){left:0;top:30px;transform:rotate(-8deg)}
+.hero-art i:nth-child(2){left:44px;top:40px;transform:rotate(5deg)}
+.hero-art i:nth-child(3){left:92px;top:34px;transform:rotate(-3deg)}
+.hero-art b{position:absolute;left:30px;top:0;width:78px;height:28px;background:#3a76db;border-radius:5px;box-shadow:0 3px 7px rgba(20,40,90,.22);transform:rotate(-2deg)}
+.hero-art b::after{content:"";position:absolute;left:14px;right:14px;top:12px;height:4px;border-radius:2px;background:rgba(255,255,255,.75)}
+.home-grid{display:grid;grid-template-columns:1fr 236px;gap:14px;align-items:stretch;margin-bottom:16px}
+.home-grid .panel{margin-bottom:0}
+.stu-box{background:linear-gradient(160deg,#fffbe0,#fff 70%);border:1px solid #f1e6a8}
+.stu-box h2{font-size:18px}
+.stu-box input.t{font-size:26px;font-weight:800;letter-spacing:4px;text-align:center;padding:10px 6px}
+.stu-box .btn{width:100%;margin-top:10px}
+.chips.light{margin:8px 0 2px;gap:6px}
+.chips.light .chip{background:transparent;border-color:#e4e0d6;color:var(--sub);font-size:13px;padding:5px 11px}
+.chips.light .lbl{font-size:13px;color:var(--sub);font-weight:700;align-self:center;margin-right:2px}
+@media (max-width:760px){
+  .home-grid{grid-template-columns:1fr}
+  .home-grid .stu-box{order:-1}
+  .hero-art{display:none}
+  .hero h1{font-size:24px}
+}
+@media (max-width:560px){ #hSummary{display:none} .qs-foot .btn.big{margin-left:auto} }
+.stu-box{display:flex;flex-direction:column}
+.stu-box .qr-tip{margin-top:auto;padding-top:14px;font-size:13px;color:var(--sub);line-height:1.45}
 /* 바로 시작 */
 .qs{border:2px solid var(--pri);box-shadow:0 6px 20px rgba(47,111,237,.10)}
 .qs h2{display:flex;align-items:center;gap:8px}
@@ -358,7 +391,7 @@ body.dragging .bd-gap[data-drop],body.picking .bd-gap[data-drop]{border-color:#b
 </head>
 <body>
 <header class="top"><div class="wrap">
-  <button class="logo" data-act="home" title="처음 화면으로"><span class="mark">N</span>명목집단법 <small>모두의 생각을 공평하게</small></button>
+  <button class="logo" data-act="home" title="처음 화면으로"><span class="mark" aria-hidden="true"></span>명목집단법 <small>모두의 생각을 공평하게</small></button>
   <div class="top-right" id="topRight"></div>
 </div></header>
 <main><div class="wrap" id="app"></div></main>
@@ -388,7 +421,9 @@ const FIREBASE_CONFIG = {
 const FB_VER = "10.12.5";
 const ROOM_DAYS = 7;          // 방 보관 기간(일)
 const MAX_NUM = 40;           // 출석번호 최대
-const TEAM_MAX = 5;           // 모둠당 최대 인원
+const TEAM_MAX = 5;           // 모둠당 인원 상한(설정 가능한 최댓값)
+const TEAM_DEF = 4;           // 모둠원 기본값
+const sizeOf = r => Math.min(TEAM_MAX, Number((r || {}).teamSize) || 5);   // teamSize가 없는 예전 방은 5명
 const CARD_MAX = 4;           // 1인 최대 카드 수(모둠 최대 20장)
 const COLLECTION = "ngtRooms";
 
@@ -660,7 +695,7 @@ function startWatching(){
 
 /* ---------- 최근 방(교사용) ---------- */
 function recentRooms(){ try { return JSON.parse(localStorage.getItem("ngt_recent")) || []; } catch(e){ return []; } }
-const PREF_DEF = {teams:6, maxCards:3, writeMin:5, voteMode:"sticker", pick:3, gallVotes:3, studentMove:true, grade:""};
+const PREF_DEF = {teamSize:TEAM_DEF, teams:6, maxCards:3, writeMin:5, voteMode:"sticker", pick:3, gallVotes:3, studentMove:true, grade:""};
 function prefs(){ try { return {...PREF_DEF, ...(JSON.parse(localStorage.getItem("ngt_prefs")) || {})}; } catch(e){ return {...PREF_DEF}; } }
 function savePrefs(p){ localStorage.setItem("ngt_prefs", JSON.stringify({...prefs(), ...p})); }
 const RESUME_CHARS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
@@ -701,7 +736,13 @@ function render(){
   renderHome(app);
 }
 
-const EXAMPLES = ["우리 반이 더 즐거워지려면 무엇을 하면 좋을까?", "우리 반 학급 규칙으로 무엇을 정할까?", "체험학습은 어디로 가면 좋을까?", "우리 학교에서 불편한 점은 무엇일까?", "학급 행사로 무엇을 하면 좋을까?", "쉬는 시간을 더 안전하게 보내려면?"];
+const EXAMPLES = [
+  {l:"즐거운 우리 반", q:"우리 반이 더 즐거워지려면 무엇을 하면 좋을까?"},
+  {l:"학급 규칙", q:"우리 반 학급 규칙으로 무엇을 정할까?"},
+  {l:"체험학습 장소", q:"체험학습은 어디로 가면 좋을까?"},
+  {l:"불편한 점 찾기", q:"우리 학교에서 불편한 점은 무엇일까?"},
+  {l:"학급 행사", q:"학급 행사로 무엇을 하면 좋을까?"}
+];
 function renderHome(app){
   const rec = recentRooms();
   const recHTML = rec.length ? `<div class="panel"><h3>이 기기에서 만든 활동 <span class="muted small">(${ROOM_DAYS}일 보관)</span></h3><div class="recent">${rec.map(r => `<button data-act="openRecent" data-code="${esc(r.code)}"><code>${esc(r.code)}</code><span class="grow">${esc(r.question)}</span><span class="small muted">${fmtDate(r.at)}</span></button>`).join("")}</div>
@@ -713,16 +754,17 @@ function renderHome(app){
   const opt = (arr, sel, f) => arr.map(v => `<option value="${v}" ${v === sel ? "selected" : ""}>${f(v)}</option>`).join("");
   app.innerHTML = `
     ${S.be.mode === "local" ? `<div class="banner info"><b>체험 모드</b>로 실행 중이에요. 서버에 연결되지 않아 <b>같은 브라우저의 여러 탭</b>끼리만 연동돼요.</div>` : ""}
-    <h1>모두의 생각을 공평하게 모으는 시간</h1>
-    <p class="muted">혼자 조용히 생각을 쓰고, 모둠에서 비슷한 의견끼리 묶은 뒤, 이름 없이 투표해서 정해요.</p>
-    <div class="home-cards" style="grid-template-columns:1fr">
-      <button class="hcard stu" data-act="goJoin"><div class="ic" style="background:var(--p1);color:#7a6400">학</div><b>학생 — 참여하기</b><span>선생님이 알려 준 방 코드를 입력해요.</span></button>
+    <div class="hero">
+      <div class="grow"><h1>포스트잇으로 함께 정해요</h1>
+      <p class="muted">혼자 쓰고, 모둠에서 묶고, 이름 없이 투표해요. 모두가 똑같이 한 표!</p></div>
+      <div class="hero-art" aria-hidden="true"><b></b><i></i><i></i><i></i></div>
     </div>
+    <div class="home-grid">
     <div class="panel qs">
       <h2>선생님 — 바로 시작</h2>
-      <p class="muted small" style="margin-top:-4px">질문만 쓰면 바로 시작해요. 투표 방식·시간은 그 단계를 시작할 때 고를 수 있어요.</p>
+      <p class="muted small" style="margin-top:-4px">질문만 쓰면 바로 시작해요. 투표 방식·시간은 그 단계를 시작할 때 골라요.</p>
       <textarea class="t" id="hQ" maxlength="120" placeholder="학생들과 함께 정할 질문을 써요"></textarea>
-      <div class="chips">${EXAMPLES.map((q, i) => `<button class="chip" data-act="useExample" data-i="${i}">${esc(q)}</button>`).join("")}</div>
+      <div class="chips light"><span class="lbl">예시</span>${EXAMPLES.map((e, i) => `<button class="chip" data-act="useExample" data-i="${i}" title="${esc(e.q)}">${esc(e.l)}</button>`).join("")}</div>
       <div class="adv" id="adv">
         <label class="f">학년 맞춤 <span class="muted">(투표 방식·학생 조작을 한 번에 맞춰요)</span></label>
         <div class="opt-row" id="gradeRow">
@@ -730,7 +772,8 @@ function renderHome(app){
           <button class="chip ${P.grade === "56" ? "on" : ""}" data-act="grade" data-g="56">5~6학년 · 순위 투표, 학생도 분류</button>
         </div>
         <div class="grid2">
-          <div><label class="f">모둠 수 <span class="muted">(입장 화면에서도 바꿀 수 있어요)</span></label><select class="t" id="hTeams">${opt([2,3,4,5,6,7,8,9,10], P.teams, v => v + "모둠 (모둠당 최대 " + TEAM_MAX + "명)")}</select></div>
+          <div><label class="f">모둠원 수 <span class="muted">(모둠당)</span></label><select class="t" id="hSize">${opt([3,4,5], P.teamSize, v => v + "명")}</select></div>
+          <div><label class="f">모둠 수 <span class="muted">(입장 화면에서도 바꿀 수 있어요)</span></label><select class="t" id="hTeams">${opt([2,3,4,5,6,7,8,9,10], P.teams, v => v + "모둠")}</select></div>
           <div><label class="f">한 사람이 쓸 카드 수</label><select class="t" id="hMax">${opt([1,2,3,4], P.maxCards, v => v + "장")}</select></div>
         </div>
         <label class="f">포스트잇 분류</label>
@@ -739,14 +782,23 @@ function renderHome(app){
       </div>
       <div class="qs-foot">
         <button class="btn ghost adv-btn" data-act="toggleAdv" aria-expanded="false">세부 설정 <span class="arr">▾</span></button>
-        <span class="small muted grow" id="hSummary">${P.teams}모둠 · 1인 ${P.maxCards}장${P.grade ? ` · ${P.grade === "34" ? "3~4" : "5~6"}학년 맞춤` : ""}</span>
+        <span class="small muted grow" id="hSummary">${P.teams}모둠 · 모둠당 ${P.teamSize}명 · 1인 ${P.maxCards}장${P.grade ? ` · ${P.grade === "34" ? "3~4" : "5~6"}학년 맞춤` : ""}</span>
         <button class="btn pri big" data-act="quickStart">바로 시작 →</button>
       </div>
       <div class="err-msg" id="hErr"></div>
     </div>
+    <div class="panel stu-box">
+      <h2>학생 참여</h2>
+      <p class="muted small" style="margin-top:-4px">선생님이 알려 준 방 코드를 넣어요.</p>
+      <input class="t" id="hJoin" inputmode="numeric" maxlength="6" placeholder="123456" aria-label="방 코드 6자리" autocomplete="off">
+      <div class="err-msg" id="hJoinErr"></div>
+      <button class="btn pri" data-act="homeJoin" style="margin-top:2px">들어가기 →</button>
+      <p class="qr-tip">선생님 화면의 QR을 찍으면 방 코드를 넣지 않아도 바로 들어가요.</p>
+    </div>
+    </div>
     <div id="homeRecent">${recHTML}</div>
     <div class="panel">
-      <h3>활동 순서 (40분 기준 · 모둠당 최대 ${TEAM_MAX}명)</h3>
+      <h3>활동 순서 (40분 기준 · 모둠당 기본 ${TEAM_DEF}명)</h3>
       <div class="steps-intro">
         <div><b>① 입장</b>모둠·번호</div><div><b>② 혼자 쓰기</b>5~7분</div><div><b>③ 카드 확인</b>선생님</div>
         <div><b>④ 분류·이름</b>모둠별 8~10분</div><div><b>⑤ 모둠 안 투표</b>3분</div><div><b>⑥ 모둠 간 투표</b>갤러리 워크</div><div><b>⑦ 결과</b>5분</div>
@@ -757,7 +809,7 @@ function renderHome(app){
 }
 function homeSummary(){
   const el = $("#hSummary"); if (!el) return; const P = prefs();
-  el.textContent = `${P.teams}모둠 · 1인 ${P.maxCards}장${P.grade ? ` · ${P.grade === "34" ? "3~4" : "5~6"}학년 맞춤` : ""}`;
+  el.textContent = `${P.teams}모둠 · 모둠당 ${P.teamSize}명 · 1인 ${P.maxCards}장${P.grade ? ` · ${P.grade === "34" ? "3~4" : "5~6"}학년 맞춤` : ""}`;
 }
 function renderResume(app){
   if (app.__view === "tResume") return; app.__view = "tResume"; app.__h = null;
@@ -791,7 +843,7 @@ function renderJoin(app){
     <h1 style="text-align:center">참여하기</h1>
     <div class="stu-q"><div class="qlabel">질문</div><div class="qbox" style="font-size:19px">${esc(jr.room.question)}</div></div>
     <div class="panel">
-      <label class="f">내 모둠 <span class="muted">(모둠당 ${TEAM_MAX}명까지)</span></label><div class="teams-pick" id="jTeams"></div>
+      <label class="f">내 모둠 <span class="muted">(모둠당 ${sizeOf(jr.room)}명까지)</span></label><div class="teams-pick" id="jTeams"></div>
       <label class="f">내 번호 <span class="muted">(출석번호)</span></label>
       <input class="t" id="jNum" inputmode="numeric" maxlength="2" placeholder="예) 7" style="font-size:24px;font-weight:800;text-align:center">
       <div class="err-msg" id="jErr"></div>
@@ -804,8 +856,8 @@ function renderJoin(app){
 function updateJoinTeams(){
   const jr = S.joinRoomData; const el = $("#jTeams"); if (!jr || !el) return;
   const r = jr.room; const n = Number(r.teams) || 1; const nums = r.teamNums || {};
-  setHTML(el, Array.from({length:n}, (_, i) => { const t = i + 1; const c = (nums[t] || []).length; const full = c >= TEAM_MAX;
-    return `<button class="tp ${S.joinTeam === t ? "on" : ""}" data-act="pickTeam" data-t="${t}" ${full && S.joinTeam !== t ? "disabled" : ""}><b>${t}모둠</b><span>${c}/${TEAM_MAX}명${full ? " · 가득" : ""}</span></button>`; }).join(""));
+  setHTML(el, Array.from({length:n}, (_, i) => { const t = i + 1; const c = (nums[t] || []).length; const cap = sizeOf(r); const full = c >= cap;
+    return `<button class="tp ${S.joinTeam === t ? "on" : ""}" data-act="pickTeam" data-t="${t}" ${full && S.joinTeam !== t ? "disabled" : ""}><b>${t}모둠</b><span>${c}/${cap}명${full ? " · 가득" : ""}</span></button>`; }).join(""));
 }
 function viewReset(){ const a = $("#app"); a.__view = null; }
 
@@ -861,7 +913,7 @@ function stCls(s, phase){
 function sideHTML(phase){
   const roster = teamList().map(t => {
     const subs = S.subs.filter(s => subTeam(s) === t).sort((a, b) => a.num - b.num);
-    return `<div class="rt"><div class="rt-h"><b>${t}모둠</b><span class="${subs.length > TEAM_MAX ? "bad-t" : "muted"}">${subs.length}/${TEAM_MAX}명</span></div><div class="nums">${subs.map(s => `<button class="num ${stCls(s, phase)}" data-act="numMenu" data-num="${s.num}" title="${t}모둠 ${s.num}번">${s.num}</button>`).join("") || `<span class="small muted">아직 없음</span>`}</div></div>`;
+    return `<div class="rt"><div class="rt-h"><b>${t}모둠</b><span class="${subs.length > sizeOf(S.room) ? "bad-t" : "muted"}">${subs.length}/${sizeOf(S.room)}명</span></div><div class="nums">${subs.map(s => `<button class="num ${stCls(s, phase)}" data-act="numMenu" data-num="${s.num}" title="${t}모둠 ${s.num}번">${s.num}</button>`).join("") || `<span class="small muted">아직 없음</span>`}</div></div>`;
   }).join("");
   let leg = `<i style="background:var(--pri-l);border:1px solid #c9d6f5"></i>입장`;
   if (phase === "write") leg += ` <span><i style="background:var(--warn-l);border:1px solid #f3dca5"></i>쓰는 중</span> <span><i style="background:var(--ok-l);border:1px solid #a8e0c8"></i>다 썼어요</span>`;
@@ -899,7 +951,7 @@ function renderTeacher(app){
     main = `<div class="panel"><div class="lobby"><div class="qr">${qrSvg(joinUrl())}</div>
       <div class="grow"><div class="qlabel">방 코드</div><div class="code-big">${esc(S.code)}</div>
       <p class="muted" style="margin-top:12px">학생은 QR을 찍거나 <b>[학생 — 참여하기]</b>에서 방 코드를 넣고, <b>모둠</b>과 <b>출석번호</b>를 골라요.</p>
-      <div class="row" style="margin-top:6px"><span class="qlabel" style="margin:0">모둠 수</span><span class="stepper-n"><button class="btn sm" data-act="teamsDec" aria-label="모둠 줄이기">−</button><b>${teamCount()}모둠</b><button class="btn sm" data-act="teamsInc" aria-label="모둠 늘리기">+</button></span><span class="small muted">모둠당 최대 ${TEAM_MAX}명</span></div>
+      <div class="row" style="margin-top:6px"><span class="qlabel" style="margin:0">모둠 수</span><span class="stepper-n"><button class="btn sm" data-act="teamsDec" aria-label="모둠 줄이기">−</button><b>${teamCount()}모둠</b><button class="btn sm" data-act="teamsInc" aria-label="모둠 늘리기">+</button></span><span class="qlabel" style="margin:0 0 0 14px">모둠원</span><span class="stepper-n"><button class="btn sm" data-act="sizeDec" aria-label="모둠원 줄이기">−</button><b>${sizeOf(S.room)}명</b><button class="btn sm" data-act="sizeInc" aria-label="모둠원 늘리기">+</button></span></div>
       <p class="small muted" style="word-break:break-all;margin-top:8px">${esc(joinUrl())}</p></div></div></div>
       <div class="panel">${q}</div>`;
     act = `<button class="btn pri big" data-act="toPhase" data-p="write">생각 쓰기 시작 →</button>`;
@@ -1235,7 +1287,7 @@ function renderTV(app){
   let body = "";
   if (ph === "lobby"){
     body = `${q()}<div class="tv-lobby"><div class="qr">${qrSvg(joinUrl(), 8)}</div><div style="text-align:left"><div class="tv-sub">방 코드</div><div class="tv-big">${esc(S.code)}</div><div class="tv-sub" style="margin-top:14px">QR을 찍거나 방 코드를 넣고, 모둠과 출석번호를 골라요</div></div></div>
-      ${tvTeamGrid(t => `<span class="${inT(t).length ? "ok" : ""}">${inT(t).length}/${TEAM_MAX}명</span>`)}`;
+      ${tvTeamGrid(t => `<span class="${inT(t).length ? "ok" : ""}">${inT(t).length}/${sizeOf(r)}명</span>`)}`;
   } else if (ph === "write"){
     body = `${q()}<div class="tv-center"><div class="tv-sub">혼자 조용히 내 생각을 써요</div>${timerHTML()}${tvTeamGrid(t => `<span class="${inT(t).length && inT(t).every(s => s.submitted) ? "ok" : ""}">다 썼어요 ${inT(t).filter(s => s.submitted).length}/${inT(t).length}</span>`)}</div>`;
   } else if (ph === "review"){
@@ -1406,12 +1458,14 @@ document.addEventListener("change", e => {
   if (id === "cMove"){ $("#cMoveL").classList.toggle("on", e.target.checked); savePrefs({studentMove:e.target.checked}); }
   if (id === "hTeams") savePrefs({teams:Number(e.target.value)});
   if (id === "hMax") savePrefs({maxCards:Number(e.target.value)});
-  if (id === "hTeams" || id === "hMax") homeSummary();
+  if (id === "hSize") savePrefs({teamSize:Number(e.target.value)});
+  if (id === "hTeams" || id === "hMax" || id === "hSize") homeSummary();
 });
 document.addEventListener("keydown", e => {
   if (e.key !== "Enter") return;
   const id = e.target && e.target.id;
   if (id === "jCode"){ e.preventDefault(); ACTIONS.joinNext(); }
+  if (id === "hJoin"){ e.preventDefault(); ACTIONS.homeJoin(); }
   if (id === "jNum"){ e.preventDefault(); ACTIONS.joinRoom(); }
   if (id === "rCode" || id === "rPw"){ e.preventDefault(); ACTIONS.resumeRoom(); }
 });
@@ -1420,7 +1474,12 @@ const ACTIONS = {
   home(){ S.sel = null; viewReset(); go("home"); },
   goJoin(){ S.joinPrefill = ""; S.joinRoomData = null; S.joinAuto = false; viewReset(); go("sJoin"); },
   goCreate(){ viewReset(); go("home"); setTimeout(() => { const el = $("#hQ"); if (el) el.focus(); }, 60); },
-  useExample(b){ const el = $("#hQ"); el.value = EXAMPLES[Number(b.dataset.i)]; el.focus(); $("#hErr").textContent = ""; },
+  useExample(b){ const el = $("#hQ"); el.value = EXAMPLES[Number(b.dataset.i)].q; el.focus(); $("#hErr").textContent = ""; },
+  homeJoin(){
+    const v = ($("#hJoin").value || "").replace(/\D/g, ""), e = $("#hJoinErr");
+    if (!/^\d{6}$/.test(v)){ e.textContent = "방 코드 6자리를 넣어 주세요."; $("#hJoin").focus(); return; }
+    S.joinPrefill = v; S.joinRoomData = null; S.joinAuto = false; viewReset(); go("sJoin");
+  },
   toggleAdv(b){ const a = $("#adv"); const open = !a.classList.contains("open"); a.classList.toggle("open", open); b.setAttribute("aria-expanded", open); },
   grade(b){
     const g = b.dataset.g; const P = prefs(); const on = P.grade !== g;
@@ -1434,7 +1493,7 @@ const ACTIONS = {
     if (S.busy) return;
     const qv = $("#hQ").value.trim(), err = $("#hErr");
     if (qv.length < 4){ $("#hQ").focus(); return err.textContent = "질문을 4자 이상 써 주세요. 아래 예시를 눌러도 돼요."; }
-    if ($("#hTeams")) savePrefs({teams:Number($("#hTeams").value), maxCards:Math.min(CARD_MAX, Number($("#hMax").value)), studentMove:$("#cMove").checked});
+    if ($("#hTeams")) savePrefs({teamSize:Number($("#hSize").value), teams:Number($("#hTeams").value), maxCards:Math.min(CARD_MAX, Number($("#hMax").value)), studentMove:$("#cMove").checked});
     const P = prefs();
     S.busy = true; err.textContent = "";
     try {
@@ -1446,7 +1505,7 @@ const ACTIONS = {
       const now = Date.now();
       await S.be.createRoom(code, {
         question:qv, voteMode:P.voteMode, pick:P.pick, maxCards:Math.min(CARD_MAX, P.maxCards), writeMin:P.writeMin,
-        teams:P.teams, gallVotes:P.gallVotes, teamNums:{}, teamUids:{}, colGroups:{}, didVote:false, didGallery:false, lastVote:null,
+        teams:P.teams, teamSize:Math.min(TEAM_MAX, Number(P.teamSize) || TEAM_DEF), gallVotes:P.gallVotes, teamNums:{}, teamUids:{}, colGroups:{}, didVote:false, didGallery:false, lastVote:null,
         phase:"lobby", createdAt:now, expireAt:now + ROOM_DAYS * 864e5, endsAt:0,
         hidden:[], edits:{}, cards:[], colTitles:{}, sortStep:"sort", studentMove:!!P.studentMove, results:null
       }, key);
@@ -1456,6 +1515,13 @@ const ACTIONS = {
     S.busy = false;
   },
   toggleTips(){ S.tips = !S.tips; localStorage.setItem("ngt_tips", S.tips ? "1" : ""); render(); },
+  async sizeInc(){ const n = sizeOf(R()); if (n >= TEAM_MAX) return toast(`모둠원은 ${TEAM_MAX}명까지예요`); await S.be.updateRoom(S.code, {teamSize:n + 1}); savePrefs({teamSize:n + 1}); },
+  async sizeDec(){
+    const n = sizeOf(R()); if (n <= 3) return toast("모둠원은 3명 이상이어야 해요");
+    const most = Math.max(0, ...teamList().map(t => S.subs.filter(s => subTeam(s) === t).length));
+    if (most > n - 1) return alertBox(`모둠원을 ${n - 1}명으로 줄일 수 없어요`, `이미 ${most}명이 들어온 모둠이 있어요. 그 모둠의 입장을 정리한 뒤 줄일 수 있어요.`);
+    await S.be.updateRoom(S.code, {teamSize:n - 1}); savePrefs({teamSize:n - 1});
+  },
   async teamsInc(){ const n = teamCount(); if (n >= 10) return toast("모둠은 10개까지 만들 수 있어요"); await S.be.updateRoom(S.code, {teams:n + 1}); savePrefs({teams:n + 1}); },
   async teamsDec(){
     const n = teamCount(); if (n <= 2) return toast("모둠은 2개 이상이어야 해요");
@@ -1525,7 +1591,7 @@ const ACTIONS = {
     if (!(num >= 1 && num <= MAX_NUM)) return err.textContent = `번호는 1~${MAX_NUM} 사이로 입력해 주세요.`;
     const r = await S.be.getRoom(jr.code); if (!r) return err.textContent = "방을 찾을 수 없어요.";
     const nums = (r.teamNums || {})[t] || [];
-    if (nums.length >= TEAM_MAX && !nums.includes(num)) return err.textContent = `${t}모둠은 이미 ${TEAM_MAX}명이 모두 찼어요. 다른 모둠을 골라요.`;
+    if (nums.length >= sizeOf(r) && !nums.includes(num)) return err.textContent = `${t}모둠은 이미 ${sizeOf(r)}명이 모두 찼어요. 다른 모둠을 골라요.`;
     try { await S.be.joinSub(jr.code, num, t, r.phase === "lobby"); }
     catch(e2){ return err.textContent = e2.message === "taken" ? `${num}번은 이미 다른 기기에서 들어와 있어요. 내 번호가 맞다면 선생님께 말씀드려요.` : "들어가지 못했어요. 다시 해 주세요."; }
     const code = jr.code; S.joinRoomData = null; S.joinPrefill = ""; S.joinAuto = false; viewReset(); go("sRoom", {code, num});
